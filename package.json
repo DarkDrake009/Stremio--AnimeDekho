@@ -1,0 +1,14 @@
+{
+  "name": "stremio-animedekho",
+  "version": "1.0.0",
+  "description": "Stremio addon for AnimeDekho — Hindi/Tamil/Telugu dubbed anime",
+  "main": "addon.js",
+  "scripts": {
+    "start": "node addon.js"
+  },
+  "dependencies": {
+    "stremio-addon-sdk": "^1.6.10",
+    "axios": "^1.6.0",
+    "cheerio": "^1.0.0"
+  }
+}
