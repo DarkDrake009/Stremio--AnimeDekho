@@ -1,3 +1,6 @@
+Below is your file with an added extractor that follows the AnimeDekho provider’s `serverSelector` and `file: "..."` logic. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/119111853/9d06d703-6503-4c6f-a953-aa73842f4cff/Animedekhoco.java?AWSAccessKeyId=ASIA2F3EMEYESSKNJOD2&Signature=v9qkz%2FNMlBlaaXUXqLBsp3yj2eQ%3D&x-amz-security-token=IQoJb3JpZ2luX2VjEH4aCXVzLWVhc3QtMSJHMEUCIQCgyVgodqTUUaYO7dtRa%2FcGk9TtRlwblbRubLNDB3lptQIgRaRQ%2Bk40TYWDKy57WNK45DJL7lcb2nFQBf%2B4uTL5f6Yq8wQIRhABGgw2OTk3NTMzMDk3MDUiDEHmR6MgqQOtnRJ4DCrQBAliCQUvK4%2F5O%2FPx%2FGqSCzEJruO%2FU4wu8bsdnsfOMuNHeFxsKe9ikWtx243xRJdTO%2FeEzYmovWONV0n8pHbTxqxLxi8%2FOGtFriw3RoEZTUgfJ6vKlpnpVt0NVrFhxjUX2POQ5vFfWdI%2B4%2Fw%2FtgWlrENq0vVeL4l%2B8usMqtQ%2FWpQLkpVkNAM6MkIjfg00ZE4edUI5pe35Gd5QGv0ELa1bblOJPNdtApe89vxfvPcjl0NcioIF1jqWfZUuXDtbEmGd8lcDHgeM2RG0M6jDumnASxUFekrxromniAMFF2s8udXOUaNxtMgZT4k5GOHgaoZATqy%2BeP8JSxXpR5ASRadh7d%2BEM5PaQcy325CEgftDWq93Pd3Umbk2OyhzA210M%2BOPmhh%2FfoddRkVG1p2VRBqKFBQrcbLLu%2BPjYm9Sqintl9XSjLNzW1vfhT%2BjCntPRr4bCiEExY16tpKG74Rm1v%2BANOtYQ1X7DHt2J8S3QHqgtCqQFoKsLoDAqNMx2WZ3xtXy9lT%2BBF424p4iiVtuG1WpxigsBQaGbZiojHavpIHvm%2FrkyTYg9C6DhoNA1PMbD5DDzn%2Fp%2F8v1htnob%2B6%2FA%2FNWk2H5xN7AqskDNKfyI1QdjdC67eZTbmDkIHWs7p2yocSz%2B%2B3yK1spT6VNQwmwUJ7nROktltQ5ZpIClzoq7a3AIk3lo8KNfsqJATv5XCHnqjIsikaT%2BNRRPlhAgMb%2FyAu3yY6RSlicZy0w4WgBqUdJATHUUSOIWMvCr1Zx9aLrbZZ6KGIwUAHGiH2aEshtySWy3SYwuZCM1AY6mAHhOMDmtrU8dwzH0r3WToP4bTof53txoHYIZqvrY4cr2MpJ6hpGaMDJcYfw6plDhd%2BS3HIbb04WD6FFOW0dxNzQsAk4XfBwrdAC%2BEc07GI5%2FhiiBzju1MqJDqmcdKviamzSIouALGikXND2nRMAf1PA8I51dnPeXrnCUfzy0TwzC07MGwCVdqtrADXOgS49k5ZrwyIp%2FWcqJw%3D%3D&Expires=1786975756)
+
+```js
 const { addonBuilder, serveHTTP } = require('stremio-addon-sdk');
 const axios = require('axios');
 const cheerio = require('cheerio');
@@ -193,6 +196,82 @@ builder.defineMetaHandler(async ({ type, id }) => {
     };
 });
 
+// ─── AnimeDekho-style extractor (serverSelector + file:) ──────────────────────
+async function extractAnimeDekhoStreams(pageUrl) {
+    try {
+        const res = await axios.get(pageUrl, {
+            headers: HEADERS,
+            timeout: 15000
+        });
+        const html = res.data;
+        const $ = cheerio.load(html);
+        const streams = [];
+
+        // 1) serverSelector options, like Animedekhoco
+        $('#serverSelector option').each((_, el) => {
+            const $opt = $(el);
+            const value = $opt.attr('value') || '';
+            const label = $opt.text().trim() || 'Server';
+
+            if (!value) return;
+
+            const isDirect = value.includes('.m3u8') || value.includes('.mp4');
+            if (isDirect) {
+                streams.push({
+                    url: value,
+                    title: `▶ ${label}`,
+                    behaviorHints: {
+                        notWebReady: false,
+                        proxyHeaders: {
+                            request: { Referer: BASE_URL }
+                        }
+                    }
+                });
+            } else if (value.startsWith('http')) {
+                // Likely a host like FileMoon, etc. — treat as external
+                streams.push({
+                    externalUrl: value,
+                    title: `▶ ${label}`,
+                    behaviorHints: {
+                        notWebReady: true
+                    }
+                });
+            }
+        });
+
+        // 2) JS player config: file: "..."
+        const match = html.match(/file\s*:\s*"([^"]+)"/i);
+        if (match && match [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/119111853/9d06d703-6503-4c6f-a953-aa73842f4cff/Animedekhoco.java?AWSAccessKeyId=ASIA2F3EMEYESSKNJOD2&Signature=v9qkz%2FNMlBlaaXUXqLBsp3yj2eQ%3D&x-amz-security-token=IQoJb3JpZ2luX2VjEH4aCXVzLWVhc3QtMSJHMEUCIQCgyVgodqTUUaYO7dtRa%2FcGk9TtRlwblbRubLNDB3lptQIgRaRQ%2Bk40TYWDKy57WNK45DJL7lcb2nFQBf%2B4uTL5f6Yq8wQIRhABGgw2OTk3NTMzMDk3MDUiDEHmR6MgqQOtnRJ4DCrQBAliCQUvK4%2F5O%2FPx%2FGqSCzEJruO%2FU4wu8bsdnsfOMuNHeFxsKe9ikWtx243xRJdTO%2FeEzYmovWONV0n8pHbTxqxLxi8%2FOGtFriw3RoEZTUgfJ6vKlpnpVt0NVrFhxjUX2POQ5vFfWdI%2B4%2Fw%2FtgWlrENq0vVeL4l%2B8usMqtQ%2FWpQLkpVkNAM6MkIjfg00ZE4edUI5pe35Gd5QGv0ELa1bblOJPNdtApe89vxfvPcjl0NcioIF1jqWfZUuXDtbEmGd8lcDHgeM2RG0M6jDumnASxUFekrxromniAMFF2s8udXOUaNxtMgZT4k5GOHgaoZATqy%2BeP8JSxXpR5ASRadh7d%2BEM5PaQcy325CEgftDWq93Pd3Umbk2OyhzA210M%2BOPmhh%2FfoddRkVG1p2VRBqKFBQrcbLLu%2BPjYm9Sqintl9XSjLNzW1vfhT%2BjCntPRr4bCiEExY16tpKG74Rm1v%2BANOtYQ1X7DHt2J8S3QHqgtCqQFoKsLoDAqNMx2WZ3xtXy9lT%2BBF424p4iiVtuG1WpxigsBQaGbZiojHavpIHvm%2FrkyTYg9C6DhoNA1PMbD5DDzn%2Fp%2F8v1htnob%2B6%2FA%2FNWk2H5xN7AqskDNKfyI1QdjdC67eZTbmDkIHWs7p2yocSz%2B%2B3yK1spT6VNQwmwUJ7nROktltQ5ZpIClzoq7a3AIk3lo8KNfsqJATv5XCHnqjIsikaT%2BNRRPlhAgMb%2FyAu3yY6RSlicZy0w4WgBqUdJATHUUSOIWMvCr1Zx9aLrbZZ6KGIwUAHGiH2aEshtySWy3SYwuZCM1AY6mAHhOMDmtrU8dwzH0r3WToP4bTof53txoHYIZqvrY4cr2MpJ6hpGaMDJcYfw6plDhd%2BS3HIbb04WD6FFOW0dxNzQsAk4XfBwrdAC%2BEc07GI5%2FhiiBzju1MqJDqmcdKviamzSIouALGikXND2nRMAf1PA8I51dnPeXrnCUfzy0TwzC07MGwCVdqtrADXOgS49k5ZrwyIp%2FWcqJw%3D%3D&Expires=1786975756)) {
+            const fileUrl = match [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/119111853/9d06d703-6503-4c6f-a953-aa73842f4cff/Animedekhoco.java?AWSAccessKeyId=ASIA2F3EMEYESSKNJOD2&Signature=v9qkz%2FNMlBlaaXUXqLBsp3yj2eQ%3D&x-amz-security-token=IQoJb3JpZ2luX2VjEH4aCXVzLWVhc3QtMSJHMEUCIQCgyVgodqTUUaYO7dtRa%2FcGk9TtRlwblbRubLNDB3lptQIgRaRQ%2Bk40TYWDKy57WNK45DJL7lcb2nFQBf%2B4uTL5f6Yq8wQIRhABGgw2OTk3NTMzMDk3MDUiDEHmR6MgqQOtnRJ4DCrQBAliCQUvK4%2F5O%2FPx%2FGqSCzEJruO%2FU4wu8bsdnsfOMuNHeFxsKe9ikWtx243xRJdTO%2FeEzYmovWONV0n8pHbTxqxLxi8%2FOGtFriw3RoEZTUgfJ6vKlpnpVt0NVrFhxjUX2POQ5vFfWdI%2B4%2Fw%2FtgWlrENq0vVeL4l%2B8usMqtQ%2FWpQLkpVkNAM6MkIjfg00ZE4edUI5pe35Gd5QGv0ELa1bblOJPNdtApe89vxfvPcjl0NcioIF1jqWfZUuXDtbEmGd8lcDHgeM2RG0M6jDumnASxUFekrxromniAMFF2s8udXOUaNxtMgZT4k5GOHgaoZATqy%2BeP8JSxXpR5ASRadh7d%2BEM5PaQcy325CEgftDWq93Pd3Umbk2OyhzA210M%2BOPmhh%2FfoddRkVG1p2VRBqKFBQrcbLLu%2BPjYm9Sqintl9XSjLNzW1vfhT%2BjCntPRr4bCiEExY16tpKG74Rm1v%2BANOtYQ1X7DHt2J8S3QHqgtCqQFoKsLoDAqNMx2WZ3xtXy9lT%2BBF424p4iiVtuG1WpxigsBQaGbZiojHavpIHvm%2FrkyTYg9C6DhoNA1PMbD5DDzn%2Fp%2F8v1htnob%2B6%2FA%2FNWk2H5xN7AqskDNKfyI1QdjdC67eZTbmDkIHWs7p2yocSz%2B%2B3yK1spT6VNQwmwUJ7nROktltQ5ZpIClzoq7a3AIk3lo8KNfsqJATv5XCHnqjIsikaT%2BNRRPlhAgMb%2FyAu3yY6RSlicZy0w4WgBqUdJATHUUSOIWMvCr1Zx9aLrbZZ6KGIwUAHGiH2aEshtySWy3SYwuZCM1AY6mAHhOMDmtrU8dwzH0r3WToP4bTof53txoHYIZqvrY4cr2MpJ6hpGaMDJcYfw6plDhd%2BS3HIbb04WD6FFOW0dxNzQsAk4XfBwrdAC%2BEc07GI5%2FhiiBzju1MqJDqmcdKviamzSIouALGikXND2nRMAf1PA8I51dnPeXrnCUfzy0TwzC07MGwCVdqtrADXOgS49k5ZrwyIp%2FWcqJw%3D%3D&Expires=1786975756);
+            const isDirect = fileUrl.includes('.m3u8') || fileUrl.includes('.mp4');
+
+            streams.push(
+                isDirect
+                    ? {
+                        url: fileUrl,
+                        title: '▶ AnimeDekho Player',
+                        behaviorHints: {
+                            notWebReady: false,
+                            proxyHeaders: {
+                                request: { Referer: BASE_URL }
+                            }
+                        }
+                    }
+                    : {
+                        externalUrl: fileUrl,
+                        title: '▶ AnimeDekho Player',
+                        behaviorHints: { notWebReady: true }
+                    }
+            );
+        }
+
+        return streams;
+    } catch (err) {
+        console.error('[AnimeDekho] extractAnimeDekhoStreams failed:', err.message);
+        return [];
+    }
+}
+
 // ─── Stream Handler ───────────────────────────────────────────────────────────
 builder.defineStreamHandler(async ({ type, id }) => {
     if (type !== 'anime' || !id.startsWith('animedekho:')) return { streams: [] };
@@ -213,12 +292,19 @@ builder.defineStreamHandler(async ({ type, id }) => {
 
     const streams = [];
 
+    // 0. AnimeDekho-style extractor: serverSelector + file: "..."
+    const extracted = await extractAnimeDekhoStreams(pageUrl);
+    for (const s of extracted) streams.push(s);
+
     // 1. Direct <video> sources
     $('video source, video').each((_, el) => {
         const src = $(el).attr('src') || $(el).attr('data-src');
         if (src && (src.includes('.mp4') || src.includes('.m3u8'))) {
-            streams.push({ url: src, title: '▶ AnimeDekho Direct',
-                behaviorHints: { notWebReady: false } });
+            streams.push({
+                url: src,
+                title: '▶ AnimeDekho Direct',
+                behaviorHints: { notWebReady: false }
+            });
         }
     });
 
@@ -228,27 +314,31 @@ builder.defineStreamHandler(async ({ type, id }) => {
         if (!src) return;
 
         if (src.includes('dailymotion.com') || src.includes('dai.ly')) {
-            const dmId = src.match(/\/video\/([a-zA-Z0-9]+)/)?.[1];
+            const dmId = src.match(/\/video\/([a-zA-Z0-9]+)/)?. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/119111853/9d06d703-6503-4c6f-a953-aa73842f4cff/Animedekhoco.java?AWSAccessKeyId=ASIA2F3EMEYESSKNJOD2&Signature=v9qkz%2FNMlBlaaXUXqLBsp3yj2eQ%3D&x-amz-security-token=IQoJb3JpZ2luX2VjEH4aCXVzLWVhc3QtMSJHMEUCIQCgyVgodqTUUaYO7dtRa%2FcGk9TtRlwblbRubLNDB3lptQIgRaRQ%2Bk40TYWDKy57WNK45DJL7lcb2nFQBf%2B4uTL5f6Yq8wQIRhABGgw2OTk3NTMzMDk3MDUiDEHmR6MgqQOtnRJ4DCrQBAliCQUvK4%2F5O%2FPx%2FGqSCzEJruO%2FU4wu8bsdnsfOMuNHeFxsKe9ikWtx243xRJdTO%2FeEzYmovWONV0n8pHbTxqxLxi8%2FOGtFriw3RoEZTUgfJ6vKlpnpVt0NVrFhxjUX2POQ5vFfWdI%2B4%2Fw%2FtgWlrENq0vVeL4l%2B8usMqtQ%2FWpQLkpVkNAM6MkIjfg00ZE4edUI5pe35Gd5QGv0ELa1bblOJPNdtApe89vxfvPcjl0NcioIF1jqWfZUuXDtbEmGd8lcDHgeM2RG0M6jDumnASxUFekrxromniAMFF2s8udXOUaNxtMgZT4k5GOHgaoZATqy%2BeP8JSxXpR5ASRadh7d%2BEM5PaQcy325CEgftDWq93Pd3Umbk2OyhzA210M%2BOPmhh%2FfoddRkVG1p2VRBqKFBQrcbLLu%2BPjYm9Sqintl9XSjLNzW1vfhT%2BjCntPRr4bCiEExY16tpKG74Rm1v%2BANOtYQ1X7DHt2J8S3QHqgtCqQFoKsLoDAqNMx2WZ3xtXy9lT%2BBF424p4iiVtuG1WpxigsBQaGbZiojHavpIHvm%2FrkyTYg9C6DhoNA1PMbD5DDzn%2Fp%2F8v1htnob%2B6%2FA%2FNWk2H5xN7AqskDNKfyI1QdjdC67eZTbmDkIHWs7p2yocSz%2B%2B3yK1spT6VNQwmwUJ7nROktltQ5ZpIClzoq7a3AIk3lo8KNfsqJATv5XCHnqjIsikaT%2BNRRPlhAgMb%2FyAu3yY6RSlicZy0w4WgBqUdJATHUUSOIWMvCr1Zx9aLrbZZ6KGIwUAHGiH2aEshtySWy3SYwuZCM1AY6mAHhOMDmtrU8dwzH0r3WToP4bTof53txoHYIZqvrY4cr2MpJ6hpGaMDJcYfw6plDhd%2BS3HIbb04WD6FFOW0dxNzQsAk4XfBwrdAC%2BEc07GI5%2FhiiBzju1MqJDqmcdKviamzSIouALGikXND2nRMAf1PA8I51dnPeXrnCUfzy0TwzC07MGwCVdqtrADXOgS49k5ZrwyIp%2FWcqJw%3D%3D&Expires=1786975756);
             if (dmId) streams.push({
                 externalUrl: `https://www.dailymotion.com/video/${dmId}`,
-                title: '▶ Dailymotion', behaviorHints: { notWebReady: true }
+                title: '▶ Dailymotion',
+                behaviorHints: { notWebReady: true }
             });
         } else if (src.includes('drive.google.com')) {
-            const fileId = src.match(/\/d\/([^/]+)/)?.[1] || src.match(/id=([^&]+)/)?.[1];
+            const fileId = src.match(/\/d\/([^/]+)/)?. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/119111853/9d06d703-6503-4c6f-a953-aa73842f4cff/Animedekhoco.java?AWSAccessKeyId=ASIA2F3EMEYESSKNJOD2&Signature=v9qkz%2FNMlBlaaXUXqLBsp3yj2eQ%3D&x-amz-security-token=IQoJb3JpZ2luX2VjEH4aCXVzLWVhc3QtMSJHMEUCIQCgyVgodqTUUaYO7dtRa%2FcGk9TtRlwblbRubLNDB3lptQIgRaRQ%2Bk40TYWDKy57WNK45DJL7lcb2nFQBf%2B4uTL5f6Yq8wQIRhABGgw2OTk3NTMzMDk3MDUiDEHmR6MgqQOtnRJ4DCrQBAliCQUvK4%2F5O%2FPx%2FGqSCzEJruO%2FU4wu8bsdnsfOMuNHeFxsKe9ikWtx243xRJdTO%2FeEzYmovWONV0n8pHbTxqxLxi8%2FOGtFriw3RoEZTUgfJ6vKlpnpVt0NVrFhxjUX2POQ5vFfWdI%2B4%2Fw%2FtgWlrENq0vVeL4l%2B8usMqtQ%2FWpQLkpVkNAM6MkIjfg00ZE4edUI5pe35Gd5QGv0ELa1bblOJPNdtApe89vxfvPcjl0NcioIF1jqWfZUuXDtbEmGd8lcDHgeM2RG0M6jDumnASxUFekrxromniAMFF2s8udXOUaNxtMgZT4k5GOHgaoZATqy%2BeP8JSxXpR5ASRadh7d%2BEM5PaQcy325CEgftDWq93Pd3Umbk2OyhzA210M%2BOPmhh%2FfoddRkVG1p2VRBqKFBQrcbLLu%2BPjYm9Sqintl9XSjLNzW1vfhT%2BjCntPRr4bCiEExY16tpKG74Rm1v%2BANOtYQ1X7DHt2J8S3QHqgtCqQFoKsLoDAqNMx2WZ3xtXy9lT%2BBF424p4iiVtuG1WpxigsBQaGbZiojHavpIHvm%2FrkyTYg9C6DhoNA1PMbD5DDzn%2Fp%2F8v1htnob%2B6%2FA%2FNWk2H5xN7AqskDNKfyI1QdjdC67eZTbmDkIHWs7p2yocSz%2B%2B3yK1spT6VNQwmwUJ7nROktltQ5ZpIClzoq7a3AIk3lo8KNfsqJATv5XCHnqjIsikaT%2BNRRPlhAgMb%2FyAu3yY6RSlicZy0w4WgBqUdJATHUUSOIWMvCr1Zx9aLrbZZ6KGIwUAHGiH2aEshtySWy3SYwuZCM1AY6mAHhOMDmtrU8dwzH0r3WToP4bTof53txoHYIZqvrY4cr2MpJ6hpGaMDJcYfw6plDhd%2BS3HIbb04WD6FFOW0dxNzQsAk4XfBwrdAC%2BEc07GI5%2FhiiBzju1MqJDqmcdKviamzSIouALGikXND2nRMAf1PA8I51dnPeXrnCUfzy0TwzC07MGwCVdqtrADXOgS49k5ZrwyIp%2FWcqJw%3D%3D&Expires=1786975756) || src.match(/id=([^&]+)/)?. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/119111853/9d06d703-6503-4c6f-a953-aa73842f4cff/Animedekhoco.java?AWSAccessKeyId=ASIA2F3EMEYESSKNJOD2&Signature=v9qkz%2FNMlBlaaXUXqLBsp3yj2eQ%3D&x-amz-security-token=IQoJb3JpZ2luX2VjEH4aCXVzLWVhc3QtMSJHMEUCIQCgyVgodqTUUaYO7dtRa%2FcGk9TtRlwblbRubLNDB3lptQIgRaRQ%2Bk40TYWDKy57WNK45DJL7lcb2nFQBf%2B4uTL5f6Yq8wQIRhABGgw2OTk3NTMzMDk3MDUiDEHmR6MgqQOtnRJ4DCrQBAliCQUvK4%2F5O%2FPx%2FGqSCzEJruO%2FU4wu8bsdnsfOMuNHeFxsKe9ikWtx243xRJdTO%2FeEzYmovWONV0n8pHbTxqxLxi8%2FOGtFriw3RoEZTUgfJ6vKlpnpVt0NVrFhxjUX2POQ5vFfWdI%2B4%2Fw%2FtgWlrENq0vVeL4l%2B8usMqtQ%2FWpQLkpVkNAM6MkIjfg00ZE4edUI5pe35Gd5QGv0ELa1bblOJPNdtApe89vxfvPcjl0NcioIF1jqWfZUuXDtbEmGd8lcDHgeM2RG0M6jDumnASxUFekrxromniAMFF2s8udXOUaNxtMgZT4k5GOHgaoZATqy%2BeP8JSxXpR5ASRadh7d%2BEM5PaQcy325CEgftDWq93Pd3Umbk2OyhzA210M%2BOPmhh%2FfoddRkVG1p2VRBqKFBQrcbLLu%2BPjYm9Sqintl9XSjLNzW1vfhT%2BjCntPRr4bCiEExY16tpKG74Rm1v%2BANOtYQ1X7DHt2J8S3QHqgtCqQFoKsLoDAqNMx2WZ3xtXy9lT%2BBF424p4iiVtuG1WpxigsBQaGbZiojHavpIHvm%2FrkyTYg9C6DhoNA1PMbD5DDzn%2Fp%2F8v1htnob%2B6%2FA%2FNWk2H5xN7AqskDNKfyI1QdjdC67eZTbmDkIHWs7p2yocSz%2B%2B3yK1spT6VNQwmwUJ7nROktltQ5ZpIClzoq7a3AIk3lo8KNfsqJATv5XCHnqjIsikaT%2BNRRPlhAgMb%2FyAu3yY6RSlicZy0w4WgBqUdJATHUUSOIWMvCr1Zx9aLrbZZ6KGIwUAHGiH2aEshtySWy3SYwuZCM1AY6mAHhOMDmtrU8dwzH0r3WToP4bTof53txoHYIZqvrY4cr2MpJ6hpGaMDJcYfw6plDhd%2BS3HIbb04WD6FFOW0dxNzQsAk4XfBwrdAC%2BEc07GI5%2FhiiBzju1MqJDqmcdKviamzSIouALGikXND2nRMAf1PA8I51dnPeXrnCUfzy0TwzC07MGwCVdqtrADXOgS49k5ZrwyIp%2FWcqJw%3D%3D&Expires=1786975756);
             if (fileId) streams.push({
                 url: `https://drive.google.com/uc?export=download&id=${fileId}`,
-                title: '▶ Google Drive', behaviorHints: { notWebReady: false }
+                title: '▶ Google Drive',
+                behaviorHints: { notWebReady: false }
             });
         } else if (src.includes('youtube.com') || src.includes('youtu.be')) {
-            const ytId = src.match(/embed\/([^?]+)/)?.[1];
+            const ytId = src.match(/embed\/([^?]+)/)?. [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/119111853/9d06d703-6503-4c6f-a953-aa73842f4cff/Animedekhoco.java?AWSAccessKeyId=ASIA2F3EMEYESSKNJOD2&Signature=v9qkz%2FNMlBlaaXUXqLBsp3yj2eQ%3D&x-amz-security-token=IQoJb3JpZ2luX2VjEH4aCXVzLWVhc3QtMSJHMEUCIQCgyVgodqTUUaYO7dtRa%2FcGk9TtRlwblbRubLNDB3lptQIgRaRQ%2Bk40TYWDKy57WNK45DJL7lcb2nFQBf%2B4uTL5f6Yq8wQIRhABGgw2OTk3NTMzMDk3MDUiDEHmR6MgqQOtnRJ4DCrQBAliCQUvK4%2F5O%2FPx%2FGqSCzEJruO%2FU4wu8bsdnsfOMuNHeFxsKe9ikWtx243xRJdTO%2FeEzYmovWONV0n8pHbTxqxLxi8%2FOGtFriw3RoEZTUgfJ6vKlpnpVt0NVrFhxjUX2POQ5vFfWdI%2B4%2Fw%2FtgWlrENq0vVeL4l%2B8usMqtQ%2FWpQLkpVkNAM6MkIjfg00ZE4edUI5pe35Gd5QGv0ELa1bblOJPNdtApe89vxfvPcjl0NcioIF1jqWfZUuXDtbEmGd8lcDHgeM2RG0M6jDumnASxUFekrxromniAMFF2s8udXOUaNxtMgZT4k5GOHgaoZATqy%2BeP8JSxXpR5ASRadh7d%2BEM5PaQcy325CEgftDWq93Pd3Umbk2OyhzA210M%2BOPmhh%2FfoddRkVG1p2VRBqKFBQrcbLLu%2BPjYm9Sqintl9XSjLNzW1vfhT%2BjCntPRr4bCiEExY16tpKG74Rm1v%2BANOtYQ1X7DHt2J8S3QHqgtCqQFoKsLoDAqNMx2WZ3xtXy9lT%2BBF424p4iiVtuG1WpxigsBQaGbZiojHavpIHvm%2FrkyTYg9C6DhoNA1PMbD5DDzn%2Fp%2F8v1htnob%2B6%2FA%2FNWk2H5xN7AqskDNKfyI1QdjdC67eZTbmDkIHWs7p2yocSz%2B%2B3yK1spT6VNQwmwUJ7nROktltQ5ZpIClzoq7a3AIk3lo8KNfsqJATv5XCHnqjIsikaT%2BNRRPlhAgMb%2FyAu3yY6RSlicZy0w4WgBqUdJATHUUSOIWMvCr1Zx9aLrbZZ6KGIwUAHGiH2aEshtySWy3SYwuZCM1AY6mAHhOMDmtrU8dwzH0r3WToP4bTof53txoHYIZqvrY4cr2MpJ6hpGaMDJcYfw6plDhd%2BS3HIbb04WD6FFOW0dxNzQsAk4XfBwrdAC%2BEc07GI5%2FhiiBzju1MqJDqmcdKviamzSIouALGikXND2nRMAf1PA8I51dnPeXrnCUfzy0TwzC07MGwCVdqtrADXOgS49k5ZrwyIp%2FWcqJw%3D%3D&Expires=1786975756);
             if (ytId) streams.push({
                 externalUrl: `https://www.youtube.com/watch?v=${ytId}`,
-                title: '▶ YouTube', behaviorHints: { notWebReady: true }
+                title: '▶ YouTube',
+                behaviorHints: { notWebReady: true }
             });
         } else if (src.startsWith('http')) {
             streams.push({
                 externalUrl: src,
-                title: '▶ Embedded Player', behaviorHints: { notWebReady: true }
+                title: '▶ Embedded Player',
+                behaviorHints: { notWebReady: true }
             });
         }
     });
@@ -265,6 +355,9 @@ builder.defineStreamHandler(async ({ type, id }) => {
     return { streams };
 });
 
+// ─── Serve HTTP ───────────────────────────────────────────────────────────────
+serveHTTP(builder);
+```
 // ─── Start ────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 7000;
 serveHTTP(builder.getInterface(), { port: PORT });
